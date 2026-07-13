@@ -1,0 +1,1119 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07090a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="午夜值班">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/icon.svg">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
+  <title>午夜值班记录</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07090a;
+      --panel: rgba(14, 17, 17, .86);
+      --panel-strong: rgba(8, 10, 10, .94);
+      --paper: rgba(231, 220, 202, .08);
+      --text: #efe4d2;
+      --muted: #aaa092;
+      --dim: #786f63;
+      --line: rgba(239, 228, 210, .15);
+      --red: #c83d38;
+      --amber: #d0a24e;
+      --green: #8aa36f;
+      --blue: #6b8f9f;
+      font-family: "Microsoft YaHei", "PingFang SC", Inter, system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); }
+    body {
+      min-height: 100vh;
+      overflow: hidden;
+      background:
+        linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+        radial-gradient(circle at 50% 18%, rgba(200,61,56,.12), transparent 25rem),
+        radial-gradient(circle at 15% 88%, rgba(107,143,159,.12), transparent 22rem),
+        #07090a;
+      background-size: 4px 4px, auto, auto, auto;
+    }
+
+    button { font: inherit; }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      position: relative;
+      isolation: isolate;
+    }
+
+    .app::before {
+      content: "";
+      position: fixed;
+      inset: -20%;
+      background: linear-gradient(rgba(255,255,255,.03), transparent 45%, rgba(0,0,0,.24));
+      pointer-events: none;
+      animation: scan 7s linear infinite;
+      z-index: 4;
+      mix-blend-mode: screen;
+      opacity: .38;
+    }
+
+    .app::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      box-shadow: inset 0 0 110px rgba(0,0,0,.88);
+      z-index: 5;
+    }
+
+    @keyframes scan {
+      from { transform: translateY(-50%); }
+      to { transform: translateY(50%); }
+    }
+
+    .top {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(7, 9, 10, .78);
+      backdrop-filter: blur(16px);
+      z-index: 2;
+    }
+
+    .brand strong {
+      display: block;
+      font-size: 18px;
+      line-height: 1.1;
+      letter-spacing: 0;
+    }
+
+    .brand span {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .clock {
+      min-width: 88px;
+      text-align: right;
+      color: var(--amber);
+      font: 800 24px/1 Consolas, monospace;
+    }
+
+    .screen {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 330px;
+      gap: 0;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .story-area {
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: minmax(180px, 42vh) minmax(0, 1fr);
+      overflow: hidden;
+    }
+
+    .visual {
+      position: relative;
+      min-height: 180px;
+      overflow: hidden;
+      border-bottom: 1px solid var(--line);
+      background: #090b0b;
+    }
+
+    .visual img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      filter: contrast(1.06) saturate(.78) brightness(.82);
+      transform: scale(1.02);
+    }
+
+    .visual figcaption {
+      position: absolute;
+      left: 14px;
+      bottom: 12px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      color: rgba(239, 228, 210, .72);
+      font: 700 12px/1.2 Consolas, "Microsoft YaHei", sans-serif;
+      text-shadow: 0 2px 10px rgba(0,0,0,.8);
+    }
+
+    .chapter-card {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 28px;
+      background: rgba(4, 5, 5, .72);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s ease;
+    }
+
+    .chapter-card.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .chapter-card div {
+      width: min(520px, 100%);
+      border: 1px solid rgba(239,228,210,.18);
+      background: rgba(8, 10, 10, .88);
+      padding: 20px;
+    }
+
+    .chapter-card b {
+      display: block;
+      color: var(--amber);
+      font-size: 12px;
+      letter-spacing: .12em;
+      margin-bottom: 10px;
+    }
+
+    .chapter-card h1 {
+      margin: 0;
+      font-size: clamp(34px, 8vw, 64px);
+      line-height: .95;
+    }
+
+    .reader {
+      min-height: 0;
+      overflow: auto;
+      padding: 18px;
+      display: grid;
+      grid-template-rows: auto auto;
+      gap: 14px;
+      background:
+        linear-gradient(90deg, rgba(200,61,56,.08), transparent 2px),
+        rgba(7, 9, 10, .4);
+    }
+
+    .paper {
+      border: 1px solid var(--line);
+      background: var(--paper);
+      padding: 18px;
+      min-height: 220px;
+    }
+
+    .scene-title {
+      margin: 0 0 12px;
+      color: var(--amber);
+      font-size: 13px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .story {
+      margin: 0;
+      white-space: pre-line;
+      font-size: 18px;
+      line-height: 1.85;
+    }
+
+    .choices {
+      display: grid;
+      gap: 10px;
+      padding-bottom: 12px;
+    }
+
+    .choice {
+      width: 100%;
+      min-height: 54px;
+      border: 1px solid rgba(239,228,210,.18);
+      background: rgba(239,228,210,.065);
+      color: var(--text);
+      text-align: left;
+      padding: 12px 14px;
+      cursor: pointer;
+      line-height: 1.45;
+      touch-action: manipulation;
+    }
+
+    .choice:active,
+    .choice:hover,
+    .choice:focus-visible {
+      outline: none;
+      border-color: rgba(208,162,78,.72);
+      background: rgba(208,162,78,.14);
+    }
+
+    .choice small {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+    }
+
+    .side {
+      min-height: 0;
+      overflow: auto;
+      border-left: 1px solid var(--line);
+      background: var(--panel);
+      padding: 16px;
+      display: grid;
+      align-content: start;
+      gap: 14px;
+    }
+
+    .meters {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .meter,
+    .box {
+      border: 1px solid var(--line);
+      background: rgba(0,0,0,.24);
+      padding: 10px;
+    }
+
+    .meter b,
+    .box h2 {
+      display: block;
+      margin: 0 0 8px;
+      color: var(--dim);
+      font-size: 11px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .meter span {
+      display: block;
+      font-size: 22px;
+      line-height: 1;
+      font-weight: 900;
+    }
+
+    .bar {
+      height: 6px;
+      background: rgba(239,228,210,.12);
+      margin-top: 9px;
+      overflow: hidden;
+    }
+
+    .bar i {
+      display: block;
+      height: 100%;
+      width: var(--value, 100%);
+      background: linear-gradient(90deg, var(--red), var(--amber), var(--green));
+    }
+
+    .list {
+      display: grid;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .list li {
+      border: 1px solid rgba(239,228,210,.11);
+      background: rgba(239,228,210,.045);
+      padding: 8px 9px;
+    }
+
+    .install {
+      display: none;
+      border: 1px solid rgba(208,162,78,.42);
+      background: rgba(208,162,78,.11);
+      padding: 11px;
+      color: #ead7ad;
+      line-height: 1.45;
+    }
+
+    .install.show { display: block; }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn {
+      min-height: 42px;
+      border: 1px solid rgba(239,228,210,.18);
+      background: rgba(239,228,210,.06);
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 800;
+    }
+
+    .btn.primary {
+      background: var(--amber);
+      color: #17120a;
+      border-color: transparent;
+    }
+
+    .bottom {
+      display: none;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--line);
+      background: rgba(7,9,10,.9);
+      z-index: 2;
+    }
+
+    .bottom button {
+      min-height: 54px;
+      border: 0;
+      border-right: 1px solid var(--line);
+      background: transparent;
+      color: var(--text);
+      font-weight: 800;
+    }
+
+    .drawer {
+      display: none;
+      position: fixed;
+      inset: auto 0 0 0;
+      max-height: 70vh;
+      overflow: auto;
+      background: var(--panel-strong);
+      border-top: 1px solid var(--line);
+      padding: 16px;
+      z-index: 10;
+      box-shadow: 0 -20px 60px rgba(0,0,0,.55);
+    }
+
+    .drawer.show { display: grid; gap: 14px; }
+
+    .glitch { animation: glitch .24s steps(2, end) 2; }
+    @keyframes glitch {
+      0% { transform: translate(0); filter: contrast(1); }
+      30% { transform: translate(4px, -2px); filter: contrast(1.5) saturate(.8); }
+      60% { transform: translate(-5px, 2px); filter: contrast(.72); }
+      100% { transform: translate(0); filter: contrast(1); }
+    }
+
+    @media (max-width: 900px) {
+      body { overflow: hidden; }
+      .screen { grid-template-columns: 1fr; }
+      .story-area { grid-template-rows: 34vh minmax(0, 1fr); }
+      .side { display: none; }
+      .bottom { display: grid; }
+      .reader { padding: 14px; }
+      .story { font-size: 17px; }
+    }
+
+    @media (max-width: 520px) {
+      .top { padding: 12px 12px 8px; }
+      .clock { font-size: 20px; min-width: 74px; }
+      .brand strong { font-size: 16px; }
+      .visual figcaption { font-size: 11px; }
+      .paper { padding: 14px; }
+      .story { font-size: 16px; line-height: 1.78; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" id="app">
+    <header class="top">
+      <div class="brand">
+        <strong>午夜值班记录</strong>
+        <span id="chapterName">交接班</span>
+      </div>
+      <div class="clock" id="clock">23:40</div>
+    </header>
+
+    <section class="screen">
+      <section class="story-area">
+        <figure class="visual">
+          <img id="sceneImage" src="./assets/cover.svg" alt="地下档案馆场景图">
+          <figcaption><span id="camLabel">CAM / LOBBY</span><span id="signal">SIGNAL 87%</span></figcaption>
+          <div class="chapter-card" id="chapterCard">
+            <div>
+              <b id="chapterKicker">CHAPTER</b>
+              <h1 id="chapterTitle">交接班</h1>
+            </div>
+          </div>
+        </figure>
+
+        <section class="reader" id="reader">
+          <article class="paper">
+            <h2 class="scene-title" id="sceneTitle"></h2>
+            <p class="story" id="story"></p>
+          </article>
+          <div class="choices" id="choices"></div>
+        </section>
+      </section>
+
+      <aside class="side" id="sidePanel">
+        <div class="meters">
+          <div class="meter"><b>理智</b><span id="sanity">100</span><div class="bar"><i id="sanityBar"></i></div></div>
+          <div class="meter"><b>门禁</b><span id="access">访客</span><div class="bar"><i id="accessBar"></i></div></div>
+        </div>
+        <div class="box">
+          <h2>随身物品</h2>
+          <ul class="list" id="items"></ul>
+        </div>
+        <div class="box">
+          <h2>档案记录</h2>
+          <ul class="list" id="log"></ul>
+        </div>
+        <div class="box">
+          <h2>结局档案</h2>
+          <ul class="list" id="endings"></ul>
+        </div>
+        <div class="install" id="installTip">可以安装到手机桌面。Android Chrome 点“安装”；iPhone Safari 点分享，然后“添加到主屏幕”。</div>
+        <div class="actions">
+          <button class="btn" id="restartBtn" type="button">重新开始</button>
+          <button class="btn" id="muteBtn" type="button">关闭音效</button>
+          <button class="btn primary" id="installBtn" type="button">安装 APP</button>
+          <button class="btn" id="saveBtn" type="button">保存进度</button>
+        </div>
+      </aside>
+    </section>
+
+    <nav class="bottom" aria-label="手机操作栏">
+      <button type="button" id="mobileStateBtn">状态</button>
+      <button type="button" id="mobileSaveBtn">保存</button>
+      <button type="button" id="mobileRestartBtn">重开</button>
+      <button type="button" id="mobileInstallBtn">安装</button>
+    </nav>
+    <section class="drawer" id="drawer"></section>
+  </main>
+
+  <script>
+    const scenes = {
+      start: {
+        chapter: "第一章 交接班",
+        title: "雨夜",
+        time: "23:40",
+        image: "cover",
+        cam: "CAM / LOBBY",
+        text: "雨水敲在地下车库的通风管上，像有人用指甲慢慢刮铁皮。\n\n市档案馆今晚只剩你一个临时值班员。保安老蒋把一串钥匙、一台手电和一本《夜间巡查表》推到你面前。他的伞还撑着，伞骨滴下来的水在地上围成一个很小的圈。\n\n“今晚别去 B2 封存库。”他说，“如果监控里有人向你招手，也别回应。”",
+        choices: [
+          { text: "追问封存库发生过什么", to: "ask", sanity: -3, log: "老蒋回避了封存库的问题。" },
+          { text: "接过钥匙，开始巡查", to: "desk", item: "钥匙串", log: "你拿到了钥匙串。" },
+          { text: "先检查监控屏", to: "monitorIntro", sanity: -4, log: "B2 画面里出现了延迟一秒的你。" }
+        ]
+      },
+      ask: {
+        chapter: "第一章 交接班",
+        title: "老蒋的回答",
+        time: "23:43",
+        image: "cover",
+        cam: "CAM / LOBBY",
+        text: "老蒋盯着值班室角落的老式监控屏。\n\n“档案会记住看过它的人。”他说，“有些记录，不是写给活人看的。”\n\n他说这句话时，伞面上有一滴水没有往下落，而是向上滑进伞骨。你假装没看见。老蒋也假装没看见你假装没看见。",
+        choices: [
+          { text: "拿钥匙和手电，检查值班桌", to: "desk", item: "钥匙串", sanity: -3 },
+          { text: "拨打主管电话确认流程", to: "call", sanity: -2 },
+          { text: "让老蒋留下陪你值班", to: "jiangRefuse", sanity: -4 }
+        ]
+      },
+      monitorIntro: {
+        chapter: "第一章 交接班",
+        title: "延迟",
+        time: "23:45",
+        image: "corridor",
+        cam: "CAM B2 / ARCHIVE",
+        text: "监控一共有十六格。十五格是空走廊，最后一格是你。\n\n画面里的你站在 B2 走廊尽头，手里拿着巡查表。你抬起右手。屏幕前的你一秒后才跟着抬起手。\n\n老蒋的脸在屏幕玻璃上反光。他低声说：“已经开始对齐了。”",
+        choices: [
+          { text: "立刻关掉监控", to: "desk", sanity: -6, item: "钥匙串", log: "监控画面比现实快一秒。" },
+          { text: "记下画面里的门牌号", to: "desk", sanity: -8, item: "钥匙串", log: "门牌号：013。" }
+        ]
+      },
+      jiangRefuse: {
+        chapter: "第一章 交接班",
+        title: "拒绝",
+        time: "23:47",
+        image: "phone",
+        cam: "REC / OFFICE",
+        text: "老蒋摇头。\n\n“我已经值完我的班了。”他说。\n\n你注意到他的胸牌背面贴着一小张照片。照片上有四个人站在地下库房前，最边上的人被剪掉了。剪口很新，纸屑还挂在透明套里。",
+        choices: [
+          { text: "偷看照片背面的字", to: "photoBack", sanity: -6 },
+          { text: "不再追问，检查值班桌", to: "desk", item: "钥匙串" }
+        ]
+      },
+      photoBack: {
+        chapter: "第一章 交接班",
+        title: "照片背面",
+        time: "23:49",
+        image: "cover",
+        cam: "REC / OFFICE",
+        text: "照片背面写着：1987 年扩建事故后留档。\n\n下面还有一行更小的字：若有第五人入镜，请通知夜班员自行注销。\n\n你抬头时，老蒋已经走到门口。他把伞向你偏了一点，像是在替某个站在你身后的人挡雨。",
+        choices: [
+          { text: "拿钥匙和值班册", to: "desk", item: "钥匙串", sanity: -5, log: "1987 年扩建事故。" },
+          { text: "拨打主管电话", to: "call", sanity: -4 }
+        ]
+      },
+      call: {
+        chapter: "第二章 来电",
+        title: "占线",
+        time: "23:52",
+        image: "phone",
+        cam: "REC / OFFICE",
+        text: "电话里没有忙音，只有翻页声。\n\n一页。又一页。\n\n最后传来你的声音，贴着听筒说：“别让他发现你知道门牌号。”\n\n你低头看向巡查表，B2 封存库旁边多了一行红笔字：请于 00:13 前归还 1987-04 号盒。",
+        choices: [
+          { text: "去值班桌找 1987-04 号盒的记录", to: "desk", sanity: -8, flag: "heardSelf", log: "电话里出现了你的声音。" },
+          { text: "离开值班室，先巡查一层", to: "hall1", sanity: -5 },
+          { text: "对电话里的自己说话", to: "callBack", sanity: -10 }
+        ]
+      },
+      callBack: {
+        chapter: "第二章 来电",
+        title: "回声",
+        time: "23:54",
+        image: "phone",
+        cam: "REC / OFFICE",
+        text: "你问：“你是谁？”\n\n听筒里的你笑了一下。不是因为好笑，是因为它已经知道你会问。\n\n“我是你写完之后剩下的部分。”它说，“别把名字留在纸上。”",
+        choices: [
+          { text: "记住这句话", to: "desk", sanity: -8, log: "别把名字留在纸上。" },
+          { text: "挂断电话", to: "desk", sanity: -4 }
+        ]
+      },
+      desk: {
+        chapter: "第二章 来电",
+        title: "值班桌",
+        time: "23:58",
+        image: "phone",
+        cam: "REC / OFFICE",
+        text: "抽屉里有一支没水的红笔、一卷绝缘胶带，以及半张烧焦的门禁卡。\n\n巡查表上，B2 封存库的格子已经被人打了勾。笔迹和你的很像，只是每个字都向左倾，好像写字的人是从纸背面写过来的。\n\n桌角压着一张旧便签：如果它开始模仿你，请先模仿它。",
+        choices: [
+          { text: "带上半张门禁卡", to: "hall1", item: "半张门禁卡", access: "残缺", log: "你拿到了半张门禁卡。" },
+          { text: "翻看烧焦处残留的编号", to: "card", sanity: -5 },
+          { text: "用绝缘胶带贴住监控摄像头", to: "tapeCam", item: "绝缘胶带", sanity: 3, log: "你遮住了值班室摄像头。" }
+        ]
+      },
+      tapeCam: {
+        chapter: "第二章 来电",
+        title: "黑屏",
+        time: "00:01",
+        image: "cover",
+        cam: "CAM / BLIND",
+        text: "胶带贴上去后，监控屏黑了三秒。\n\n第四秒，画面恢复。屏幕里值班室空空荡荡，椅子上没有你。只有胶带贴在摄像头旁边，像有人故意避开了镜头。\n\n你口袋里的钥匙轻轻响了一下。",
+        choices: [
+          { text: "带上半张门禁卡离开", to: "hall1", item: "半张门禁卡", access: "残缺", sanity: -4 },
+          { text: "继续盯着黑屏", to: "badStatic", sanity: -20 }
+        ]
+      },
+      card: {
+        chapter: "第二章 来电",
+        title: "编号 013",
+        time: "00:02",
+        image: "door",
+        cam: "STILL / ACCESS",
+        text: "你把门禁卡凑近台灯。烧焦边缘露出三个数字：013。\n\n台灯闪了一下。玻璃窗上映出你的脸，还有另一张更苍白的脸。它贴在你的倒影旁边，嘴唇没有动，窗上却慢慢起雾：\n\n还差半张。",
+        choices: [
+          { text: "拿走半张门禁卡，去一层巡查", to: "hall1", item: "半张门禁卡", sanity: -6, access: "残缺", log: "门禁卡上残留编号 013。" },
+          { text: "把门禁卡锁回抽屉", to: "hall1", sanity: 3, log: "你把门禁卡留在抽屉里。" }
+        ]
+      },
+      hall1: {
+        chapter: "第三章 下楼",
+        title: "一层展厅",
+        time: "00:06",
+        image: "corridor",
+        cam: "CAM 1F / EXHIBIT",
+        text: "一层展厅关着灯，玻璃展柜里摆着旧报纸和捐赠名录。你听见地下传来电梯到站的提示音。\n\n可是档案馆夜间停用电梯。\n\n监控屏的雪花点突然组成一行字：下来。巡查表的纸页也自动翻到 B2。",
+        choices: [
+          { text: "走楼梯去 B2", to: "stairs", sanity: -4 },
+          { text: "检查展柜，寻找异常来源", to: "exhibit", sanity: -2 },
+          { text: "回值班室锁门等待天亮", to: "hide", sanity: 4 }
+        ]
+      },
+      exhibit: {
+        chapter: "第三章 下楼",
+        title: "展柜",
+        time: "00:09",
+        image: "corridor",
+        cam: "CAM 1F / EXHIBIT",
+        text: "捐赠名录最下面有一张泛黄的合照：1987 年，档案馆扩建工程。\n\n照片里所有人都站在新建的地下库房前。你认出了老蒋，他年轻得多。照片边缘还有一个人被剪掉，只剩一只戴白手套的手。\n\n手里拿着另一半门禁卡。",
+        choices: [
+          { text: "撬开展柜取出照片背面的卡片", to: "stairs", item: "另一半门禁卡", access: "完整", sanity: -8, log: "两半门禁卡拼在一起，编号 013。" },
+          { text: "只拿走合照，不碰卡片", to: "stairs", item: "1987 合照", sanity: -4, log: "照片里被剪掉的人像你。" },
+          { text: "不碰展柜，立刻去 B2", to: "stairs", sanity: -3 }
+        ]
+      },
+      hide: {
+        chapter: "第三章 下楼",
+        title: "锁门",
+        time: "00:13",
+        image: "door",
+        cam: "REC / OFFICE",
+        text: "你锁上值班室的门，把椅子抵在门后。\n\n门外很安静。然后钥匙串在你口袋里自己响了一声。\n\n门把手缓慢转动。不是从外面，是从屋内那扇没有门牌的小门。你记得那里原本只是墙。",
+        choices: [
+          { text: "打开小门", to: "insideDoor", sanity: -10 },
+          { text: "闭眼背诵巡查流程", to: "badEnd1", sanity: -18 }
+        ]
+      },
+      insideDoor: {
+        chapter: "第三章 下楼",
+        title: "没有门牌的小门",
+        time: "00:16",
+        image: "door",
+        cam: "CAM B2 / UNKNOWN",
+        text: "门后是 B2 走廊。你从值班室一步跨到了地下二层。\n\n墙上的消防图写着：若发现自己提前抵达，请不要回头确认来路。",
+        choices: [
+          { text: "向封存库走去", to: "archive", sanity: -7 },
+          { text: "回头确认", to: "badEnd2", sanity: -30 }
+        ]
+      },
+      stairs: {
+        chapter: "第三章 下楼",
+        title: "楼梯",
+        time: "00:13",
+        image: "corridor",
+        cam: "CAM STAIR / B2",
+        text: "楼梯间潮湿得像水井。你数着台阶往下走：十一、十二、十三。\n\n第十四级台阶不存在，你的脚踩进一小片黑暗里。手电光照到墙面，上面贴着一张新的巡查表，签名栏已经写好了你的名字。",
+        choices: [
+          { text: "签上日期，继续下楼", to: "archive", sanity: -8, log: "你在 B2 楼梯间看见自己的签名。" },
+          { text: "撕下巡查表带走", to: "archive", item: "自己的签名", sanity: -12, log: "你撕下了写着自己名字的巡查表。" },
+          { text: "把 1987 合照贴在签名上", to: "archive", need: "1987 合照", item: "被遮住的签名", sanity: -5, log: "合照遮住了你的名字。" }
+        ]
+      },
+      archive: {
+        chapter: "第四章 013",
+        title: "B2 封存库",
+        time: "00:21",
+        image: "archive",
+        cam: "CAM B2 / ARCHIVE",
+        text: "封存库门口有两台读卡器，一台亮绿灯，一台亮红灯。门缝里传出纸张翻动声，像整间库房都在呼吸。\n\n门牌号 013 被人用红笔圈了很多遍。你终于明白老蒋说的不是不要去 B2，而是不要让 B2 知道你来了。",
+        choices: [
+          { text: "刷完整门禁卡进入", to: "insideArchive", need: "另一半门禁卡", sanity: -7 },
+          { text: "用钥匙串强行开门", to: "forceDoor", need: "钥匙串", sanity: -12 },
+          { text: "把耳朵贴近门缝听", to: "listen", sanity: -10 }
+        ]
+      },
+      listen: {
+        chapter: "第四章 013",
+        title: "门缝",
+        time: "00:24",
+        image: "archive",
+        cam: "AUDIO / DISTORTED",
+        text: "里面有人在逐字念你的值班记录。\n\n念到最后一行时，那声音停住了。门缝下递出一张纸条：\n\n你还没有写结局。",
+        choices: [
+          { text: "刷卡进入，写完它", to: "insideArchive", need: "另一半门禁卡", sanity: -10 },
+          { text: "后退，呼叫老蒋", to: "jiang", sanity: -8 }
+        ]
+      },
+      forceDoor: {
+        chapter: "第四章 013",
+        title: "强行开门",
+        time: "00:25",
+        image: "archive",
+        cam: "CAM B2 / DESYNC",
+        text: "钥匙插进锁孔的一瞬间，整串钥匙都软了下来，像刚从蜡里取出的模具。\n\n门开了一条缝。你看见里面不是库房，而是值班室。另一个你坐在桌前，正在听电话。",
+        choices: [
+          { text: "冲进去夺下电话", to: "loopEnd", sanity: -20 },
+          { text: "关上门，改用门禁卡", to: "insideArchive", need: "另一半门禁卡", sanity: -6 }
+        ]
+      },
+      jiang: {
+        chapter: "第四章 013",
+        title: "老蒋",
+        time: "00:29",
+        image: "door",
+        cam: "CAM B2 / ARCHIVE",
+        text: "老蒋从走廊尽头走来，伞撑在室内。他看起来一点也不惊讶。\n\n“你不该问，也不该听。”他说，“但你还可以选择谁留下来值班。”\n\n他的胸牌背面别着一张照片：被剪掉的人，是你。",
+        choices: [
+          { text: "把巡查表交给老蒋", to: "quietEnd", sanity: -6 },
+          { text: "把老蒋推进封存库", to: "hardEnd", sanity: -18, need: "自己的签名" },
+          { text: "把合照给老蒋看", to: "jiangPhoto", need: "1987 合照", sanity: -10 }
+        ]
+      },
+      jiangPhoto: {
+        chapter: "第四章 013",
+        title: "合照",
+        time: "00:31",
+        image: "mirror",
+        cam: "CAM B2 / FACE LOST",
+        text: "老蒋接过合照，第一次露出害怕的表情。\n\n照片里所有人的脸都空了，只有被剪掉的位置长出一张完整的脸。那张脸正在看你。\n\n老蒋把伞递给你：“如果它记错了人，你就还有机会。”",
+        choices: [
+          { text: "拿伞进入封存库", to: "insideArchive", item: "老蒋的伞", sanity: -6, log: "老蒋把伞交给了你。" },
+          { text: "拒绝老蒋的伞", to: "quietEnd", sanity: -5 }
+        ]
+      },
+      insideArchive: {
+        chapter: "第五章 注销",
+        title: "013 号盒",
+        time: "00:34",
+        image: "mirror",
+        cam: "CAM 013 / INTERNAL",
+        text: "库房里没有书架，只有一排排铁柜。每个抽屉都贴着同一个标签：未完成。\n\n013 号盒摆在中央，盒盖自动弹开。里面没有档案，只有一面小镜子和一支有水的红笔。\n\n镜子里的你慢慢抬头，比你快了一秒。",
+        choices: [
+          { text: "用红笔划掉自己的名字", to: "trueEnd", sanity: -8, need: "自己的签名" },
+          { text: "用伞遮住镜子再写字", to: "goodEnd", sanity: -4, need: "老蒋的伞" },
+          { text: "在巡查表上写“一切正常”", to: "quietEnd", sanity: 2 },
+          { text: "砸碎镜子", to: "badEnd3", sanity: -25 }
+        ]
+      },
+      badStatic: {
+        chapter: "结局档案",
+        title: "结局：黑屏",
+        time: "00:03",
+        image: "ending",
+        ending: "黑屏",
+        text: "你继续盯着黑屏，直到看见黑色里有一双眼睛。\n\n第二天，维修人员拆下摄像头，发现镜头内侧贴着一小片胶带。胶带上写着你的工号。",
+        choices: []
+      },
+      badEnd1: {
+        chapter: "结局档案",
+        title: "结局：流程正确",
+        time: "06:00",
+        image: "ending",
+        ending: "流程正确",
+        text: "天亮后，老蒋打开值班室。椅子还抵在门后，巡查表整齐地放在桌上。\n\n你的名字写满了每一格。最后一格旁边盖着红章：流程正确。\n\n馆里从此多了一条规定：夜班人员不得独自背诵巡查流程。",
+        choices: []
+      },
+      badEnd2: {
+        chapter: "结局档案",
+        title: "结局：来路",
+        time: "00:17",
+        image: "ending",
+        ending: "来路",
+        text: "你回头。\n\n身后不是值班室，也不是楼梯。是无数扇门，每扇门后都有一个刚刚回头的你。\n\n它们同时松了一口气，因为终于轮到你站在最外面。",
+        choices: []
+      },
+      badEnd3: {
+        chapter: "结局档案",
+        title: "结局：碎片",
+        time: "00:37",
+        image: "ending",
+        ending: "碎片",
+        text: "镜子碎裂前，里面的你先笑了。\n\n第二天，清洁员在 013 号盒里发现很多碎片。每一片都映着一只眼睛。每只眼睛都在看值班室的方向。",
+        choices: []
+      },
+      loopEnd: {
+        chapter: "结局档案",
+        title: "结局：来电",
+        time: "23:48",
+        image: "phone",
+        ending: "来电",
+        text: "你夺下电话，听筒里的人沉默了很久。\n\n然后你听见自己贴着听筒说：“别让他发现你知道门牌号。”\n\n雨水敲在地下车库的通风管上。老蒋把钥匙推到你面前。",
+        choices: []
+      },
+      quietEnd: {
+        chapter: "结局档案",
+        title: "结局：正常",
+        time: "06:00",
+        image: "ending",
+        ending: "正常",
+        text: "你在巡查表上写下：一切正常。\n\n清晨，档案馆按时开门。老蒋接过表，看也没看就锁进抽屉。\n\n你走出大门时，玻璃上映出地下二层的走廊。有人站在灯下，向你挥手。你没有回应。",
+        choices: []
+      },
+      hardEnd: {
+        chapter: "结局档案",
+        title: "结局：交班",
+        time: "00:36",
+        image: "ending",
+        ending: "交班",
+        text: "你把写着自己名字的巡查表贴在老蒋背后，然后把他推进门里。\n\n封存库安静下来。门禁灯第一次变成白色。\n\n多年后，新来的值班员问你 B2 发生过什么。你把钥匙推过去，伞没有收起来。",
+        choices: []
+      },
+      trueEnd: {
+        chapter: "结局档案",
+        title: "结局：注销",
+        time: "00:40",
+        image: "ending",
+        ending: "注销",
+        text: "你用红笔划掉巡查表上的名字。\n\n整座档案馆像终于合上一本太久没有合上的书。监控屏黑下去前，你看见所有走廊都空了。\n\n天亮时，主管在值班室发现一张没有签名的巡查表。B2 封存库的门牌号被拆下，背面写着：已归还。",
+        choices: []
+      },
+      goodEnd: {
+        chapter: "结局档案",
+        title: "结局：伞下",
+        time: "00:42",
+        image: "ending",
+        ending: "伞下",
+        text: "你撑开老蒋的伞，镜子里的你立刻慢了下来。\n\n伞面上的雨水向下落回它该去的地方。你在巡查表上写：013 号盒归还，夜班员离岗。\n\n门外天还没亮，但你听见远处第一班公交进站。那声音真实得几乎陌生。",
+        choices: []
+      }
+    };
+
+    const imageMap = {
+      cover: "./assets/cover.svg",
+      corridor: "./assets/corridor.svg",
+      phone: "./assets/phone.svg",
+      archive: "./assets/archive.svg",
+      mirror: "./assets/mirror.svg",
+      door: "./assets/door.svg",
+      ending: "./assets/ending.svg"
+    };
+
+    const initialState = {
+      scene: "start",
+      sanity: 100,
+      access: "访客",
+      items: [],
+      log: [],
+      endings: [],
+      muted: false,
+      lastChapter: ""
+    };
+
+    let state = loadState();
+    let deferredInstall = null;
+    let typingTimer = 0;
+
+    const $ = (id) => document.querySelector(id);
+    const els = {
+      app: $("#app"),
+      chapterName: $("#chapterName"),
+      clock: $("#clock"),
+      img: $("#sceneImage"),
+      cam: $("#camLabel"),
+      signal: $("#signal"),
+      card: $("#chapterCard"),
+      cardKicker: $("#chapterKicker"),
+      cardTitle: $("#chapterTitle"),
+      reader: $("#reader"),
+      title: $("#sceneTitle"),
+      story: $("#story"),
+      choices: $("#choices"),
+      sanity: $("#sanity"),
+      sanityBar: $("#sanityBar"),
+      access: $("#access"),
+      accessBar: $("#accessBar"),
+      items: $("#items"),
+      log: $("#log"),
+      endings: $("#endings"),
+      installTip: $("#installTip"),
+      installBtn: $("#installBtn"),
+      restartBtn: $("#restartBtn"),
+      muteBtn: $("#muteBtn"),
+      saveBtn: $("#saveBtn"),
+      drawer: $("#drawer"),
+      mobileStateBtn: $("#mobileStateBtn"),
+      mobileSaveBtn: $("#mobileSaveBtn"),
+      mobileRestartBtn: $("#mobileRestartBtn"),
+      mobileInstallBtn: $("#mobileInstallBtn")
+    };
+
+    function loadState() {
+      try {
+        return { ...initialState, ...JSON.parse(localStorage.getItem("nightShiftPwaState") || "{}") };
+      } catch {
+        return { ...initialState };
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem("nightShiftPwaState", JSON.stringify(state));
+    }
+
+    function addUnique(list, value, front = true) {
+      if (!value || list.includes(value)) return;
+      if (front) list.unshift(value);
+      else list.push(value);
+    }
+
+    function hasItem(name) {
+      return state.items.includes(name);
+    }
+
+    function tone(freq, duration, type = "sine", volume = .032) {
+      if (state.muted) return;
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      tone.ctx ||= new Ctx();
+      const osc = tone.ctx.createOscillator();
+      const gain = tone.ctx.createGain();
+      const now = tone.ctx.currentTime;
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(42, freq * .62), now + duration);
+      gain.gain.setValueAtTime(volume, now);
+      gain.gain.exponentialRampToValueAtTime(.001, now + duration);
+      osc.connect(gain).connect(tone.ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    function typeText(text) {
+      clearInterval(typingTimer);
+      els.story.textContent = "";
+      let i = 0;
+      typingTimer = setInterval(() => {
+        i += 2;
+        els.story.textContent = text.slice(0, i);
+        if (i >= text.length) clearInterval(typingTimer);
+      }, 13);
+    }
+
+    function renderList(el, values, fallback) {
+      el.innerHTML = "";
+      const data = values.length ? values : [fallback];
+      data.slice(0, 8).forEach((value) => {
+        const li = document.createElement("li");
+        li.textContent = value;
+        el.appendChild(li);
+      });
+    }
+
+    function renderChoices(scene) {
+      els.choices.innerHTML = "";
+      if (scene.ending) {
+        addUnique(state.endings, scene.ending);
+        saveState();
+        const again = document.createElement("button");
+        again.className = "choice";
+        again.type = "button";
+        again.textContent = "重新开始值班";
+        again.addEventListener("click", restart);
+        els.choices.appendChild(again);
+        return;
+      }
+      scene.choices.forEach((choice, index) => {
+        const btn = document.createElement("button");
+        btn.className = "choice";
+        btn.type = "button";
+        const locked = choice.need && !hasItem(choice.need);
+        btn.innerHTML = `${index + 1}. ${choice.text}${locked ? `<small>需要：${choice.need}</small>` : ""}`;
+        btn.addEventListener("click", () => choose(choice));
+        els.choices.appendChild(btn);
+      });
+    }
+
+    function render(showChapter = false) {
+      const scene = scenes[state.scene] || scenes.start;
+      const chapterChanged = state.lastChapter !== scene.chapter;
+      state.lastChapter = scene.chapter;
+
+      els.chapterName.textContent = scene.chapter;
+      els.clock.textContent = scene.time;
+      els.title.textContent = scene.title;
+      els.img.src = imageMap[scene.image] || imageMap.cover;
+      els.cam.textContent = scene.cam || "CAM / UNKNOWN";
+      els.signal.textContent = `SIGNAL ${Math.max(13, state.sanity - 4)}%`;
+      els.sanity.textContent = state.sanity;
+      els.sanityBar.style.setProperty("--value", `${state.sanity}%`);
+      els.access.textContent = state.access;
+      els.accessBar.style.setProperty("--value", state.access === "完整" ? "100%" : state.access === "残缺" ? "52%" : "24%");
+      renderList(els.items, state.items.length ? state.items : ["手电筒", "巡查表"], "空");
+      renderList(els.log, state.log, "暂无异常。");
+      renderList(els.endings, state.endings, "尚未解锁。");
+      renderChoices(scene);
+      typeText(scene.text);
+      saveState();
+
+      if (chapterChanged || showChapter) {
+        els.cardKicker.textContent = scene.ending ? "ENDING FILE" : "CHAPTER";
+        els.cardTitle.textContent = scene.chapter.replace(/^第.+章\s*/, "");
+        els.card.classList.add("show");
+        setTimeout(() => els.card.classList.remove("show"), 1150);
+      }
+    }
+
+    function choose(choice) {
+      if (choice.need && !hasItem(choice.need)) {
+        state.sanity = Math.max(0, state.sanity - 6);
+        addUnique(state.log, `缺少：${choice.need}`);
+        tone(88, .22, "sawtooth", .04);
+        shake();
+        render(false);
+        return;
+      }
+      if (typeof choice.sanity === "number") state.sanity = Math.max(0, Math.min(100, state.sanity + choice.sanity));
+      if (choice.item) addUnique(state.items, choice.item);
+      if (choice.log) addUnique(state.log, choice.log);
+      if (choice.access) state.access = choice.access;
+      if (choice.flag) addUnique(state.log, `标记：${choice.flag}`);
+      state.scene = choice.to;
+      tone(choice.sanity && choice.sanity < -9 ? 120 : 310, .14, "triangle", .03);
+      els.reader.scrollTop = 0;
+      shake();
+      render(false);
+    }
+
+    function shake() {
+      els.app.classList.add("glitch");
+      setTimeout(() => els.app.classList.remove("glitch"), 260);
+    }
+
+    function restart() {
+      const endings = [...state.endings];
+      const muted = state.muted;
+      state = { ...initialState, endings, muted };
+      tone(220, .12, "square", .025);
+      render(true);
+      closeDrawer();
+    }
+
+    function openDrawer() {
+      els.drawer.innerHTML = `
+        <div class="meters">
+          <div class="meter"><b>理智</b><span>${state.sanity}</span><div class="bar"><i style="--value:${state.sanity}%"></i></div></div>
+          <div class="meter"><b>门禁</b><span>${state.access}</span><div class="bar"><i style="--value:${state.access === "完整" ? "100%" : state.access === "残缺" ? "52%" : "24%"}"></i></div></div>
+        </div>
+        <div class="box"><h2>随身物品</h2><ul class="list">${(state.items.length ? state.items : ["手电筒", "巡查表"]).map((x) => `<li>${x}</li>`).join("")}</ul></div>
+        <div class="box"><h2>档案记录</h2><ul class="list">${(state.log.length ? state.log.slice(0, 8) : ["暂无异常。"]).map((x) => `<li>${x}</li>`).join("")}</ul></div>
+        <div class="box"><h2>结局档案</h2><ul class="list">${(state.endings.length ? state.endings : ["尚未解锁。"]).map((x) => `<li>${x}</li>`).join("")}</ul></div>
+        <button class="btn" type="button" id="closeDrawerBtn">关闭</button>
+      `;
+      els.drawer.classList.add("show");
+      $("#closeDrawerBtn").addEventListener("click", closeDrawer);
+    }
+
+    function closeDrawer() {
+      els.drawer.classList.remove("show");
+    }
+
+    async function installApp() {
+      if (deferredInstall) {
+        deferredInstall.prompt();
+        await deferredInstall.userChoice;
+        deferredInstall = null;
+        els.installTip.classList.remove("show");
+        return;
+      }
+      els.installTip.classList.add("show");
+      openDrawer();
+    }
+
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      deferredInstall = event;
+      els.installTip.classList.add("show");
+    });
+
+    window.addEventListener("keydown", (event) => {
+      const number = Number(event.key);
+      const scene = scenes[state.scene] || scenes.start;
+      if (number > 0 && scene.choices[number - 1]) choose(scene.choices[number - 1]);
+      if (event.key.toLowerCase() === "r") restart();
+    });
+
+    els.restartBtn.addEventListener("click", restart);
+    els.mobileRestartBtn.addEventListener("click", restart);
+    els.saveBtn.addEventListener("click", () => { saveState(); tone(440, .08, "sine", .02); });
+    els.mobileSaveBtn.addEventListener("click", () => { saveState(); tone(440, .08, "sine", .02); });
+    els.muteBtn.addEventListener("click", () => {
+      state.muted = !state.muted;
+      els.muteBtn.textContent = state.muted ? "开启音效" : "关闭音效";
+      saveState();
+    });
+    els.installBtn.addEventListener("click", installApp);
+    els.mobileInstallBtn.addEventListener("click", installApp);
+    els.mobileStateBtn.addEventListener("click", openDrawer);
+    els.card.addEventListener("click", () => els.card.classList.remove("show"));
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    render(true);
+  </script>
+</body>
+</html>
